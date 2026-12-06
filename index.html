@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud 识别练习</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #5d6677; --border: #dde1e8;
+    --accent: #2f5bd3; --accent-soft: #e8eefc;
+    --good: #1e7a46; --good-soft: #e3f4ea; --bad: #b3261e; --bad-soft: #fbe9e7;
+    --quote: #f1f3f7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --text: #e6e9ef; --muted: #9aa3b2; --border: #2c323d;
+      --accent: #7c9cff; --accent-soft: #232c45;
+      --good: #6fd39b; --good-soft: #17301f; --bad: #ff8a80; --bad-soft: #3a1c1a;
+      --quote: #232832;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; color: var(--muted); font-size: .9rem; flex-wrap: wrap; }
+  .progress { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .progress > div { height: 100%; background: var(--accent); transition: width .3s; }
+  .tag { display: inline-block; font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .scenario { font-size: 1.05rem; margin: 12px 0 0; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .options { display: grid; gap: 10px; }
+  button.opt {
+    text-align: left; font: inherit; color: var(--text); background: var(--card);
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; cursor: pointer;
+  }
+  button.opt:hover:not(:disabled) { border-color: var(--accent); }
+  button.opt:disabled { cursor: default; }
+  button.opt .key { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  button.opt.correct { border-color: var(--good); background: var(--good-soft); }
+  button.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .why { display: block; margin-top: 6px; font-size: .9rem; color: var(--muted); }
+  .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; }
+  .feedback.good { background: var(--good-soft); color: var(--good); }
+  .feedback.bad { background: var(--bad-soft); color: var(--bad); }
+  .feedback strong { color: inherit; }
+  ul.signals { margin: 8px 0 0; padding-left: 20px; color: var(--text); }
+  blockquote { margin: 12px 0 0; padding: 12px 14px; background: var(--quote); border-left: 4px solid var(--accent); border-radius: 6px; }
+  .ref { color: var(--muted); font-size: .85rem; margin-top: 8px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  button.primary, button.secondary {
+    font: inherit; border-radius: 10px; padding: 10px 18px; cursor: pointer; border: 1.5px solid var(--accent);
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #10131a; } }
+  button.secondary { background: transparent; color: var(--accent); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  label.lbl { display: block; font-weight: 600; margin: 14px 0 8px; }
+  .big { font-size: 2rem; font-weight: 700; margin: 4px 0; }
+  .review-item { border-top: 1px solid var(--border); padding: 12px 0; }
+  .review-item:first-child { border-top: 0; }
+  .hidden { display: none; }
+  kbd { font-family: inherit; font-size: .8rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fraud 识别练习</h1>
+  <p class="sub">读一个场景 → 猜是哪种 fraud → 选最合适的应对。每道题 2 分。</p>
+
+  <!-- 开始 -->
+  <section id="start" class="card">
+    <label class="lbl">难度</label>
+    <div class="chips" id="levelChips"></div>
+    <label class="lbl">题数</label>
+    <div class="chips" id="countChips"></div>
+    <div class="row">
+      <button class="primary" id="startBtn">开始</button>
+    </div>
+    <p class="ref" id="bestScore"></p>
+    <p class="ref">小提示：可以用键盘 <kbd>1</kbd>–<kbd>4</kbd> 选择，<kbd>Enter</kbd> 下一题。</p>
+  </section>
+
+  <!-- 答题 -->
+  <section id="quiz" class="hidden">
+    <div class="topbar">
+      <span id="qCounter"></span>
+      <span id="scoreNow"></span>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+
+    <div class="card">
+      <span class="tag" id="qLevel"></span>
+      <p class="scenario" id="qScenario"></p>
+    </div>
+
+    <div class="card" id="step1">
+      <h2>第 1 步：这是哪种 fraud？</h2>
+      <div class="options" id="typeOpts"></div>
+      <div id="typeFeedback"></div>
+    </div>
+
+    <div class="card hidden" id="step2">
+      <h2>第 2 步：你会怎么应对？</h2>
+      <div class="options" id="actOpts"></div>
+      <div id="actFeedback"></div>
+      <div class="row">
+        <button class="primary hidden" id="nextBtn">下一题</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <div>你的得分</div>
+      <div class="big" id="finalScore"></div>
+      <div class="ref" id="finalDetail"></div>
+      <div class="row">
+        <button class="primary" id="againBtn">再来一轮</button>
+        <button class="secondary" id="wrongBtn">只练错题</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>错题回顾</h2>
+      <div id="reviewList"></div>
+    </div>
+  </section>
+</main>
+
+<script src="questions.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const LEVELS = ["全部", "入门", "中等", "进阶", "陷阱题"];
+  const COUNTS = [5, 10, "全部"];
+  let level = "全部", count = 10;
+  let deck = [], idx = 0, score = 0, typeRight = 0, actRight = 0, wrong = [];
+  let stage = 0; // 1 = 等选类型, 2 = 等选应对, 3 = 可以下一题
+  let current = null;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function chips(container, values, getter, setter) {
+    container.innerHTML = "";
+    values.forEach((v) => {
+      const b = document.createElement("button");
+      b.className = "chip" + (getter() === v ? " on" : "");
+      b.textContent = typeof v === "number" ? v + " 题" : v;
+      b.onclick = () => { setter(v); chips(container, values, getter, setter); };
+      container.appendChild(b);
+    });
+  }
+
+  function showBest() {
+    const best = store.get("fraudQuizBest");
+    $("bestScore").textContent = best ? "上次最好成绩：" + best : "";
+  }
+
+  function start(fromList) {
+    let pool = fromList || QUESTIONS.filter((q) => level === "全部" || q.level === level);
+    pool = shuffle(pool);
+    if (!fromList && count !== "全部") pool = pool.slice(0, count);
+    if (pool.length === 0) return;
+    deck = pool; idx = 0; score = 0; typeRight = 0; actRight = 0; wrong = [];
+    $("start").classList.add("hidden");
+    $("result").classList.add("hidden");
+    $("quiz").classList.remove("hidden");
+    render();
+  }
+
+  function makeOption(text, i, onPick) {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.innerHTML = '<span class="key">' + (i + 1) + "</span>";
+    b.appendChild(document.createTextNode(text));
+    b.onclick = () => onPick(i);
+    return b;
+  }
+
+  function render() {
+    current = deck[idx];
+    stage = 1;
+    $("qCounter").textContent = "第 " + (idx + 1) + " / " + deck.length + " 题";
+    $("scoreNow").textContent = "得分 " + score;
+    $("bar").style.width = (idx / deck.length) * 100 + "%";
+    $("qLevel").textContent = current.level;
+    $("qScenario").textContent = current.scenario;
+
+    current._types = shuffle(current.types.map((t, i) => ({ t, ok: i === 0 })));
+    current._acts = shuffle(current.actions);
+    current._wrongType = false; current._wrongAct = false;
+
+    const to = $("typeOpts"); to.innerHTML = "";
+    current._types.forEach((o, i) => to.appendChild(makeOption(o.t, i, pickType)));
+    $("typeFeedback").innerHTML = "";
+    $("step2").classList.add("hidden");
+    $("nextBtn").classList.add("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function pickType(i) {
+    if (stage !== 1) return;
+    const btns = $("typeOpts").children;
+    const ok = current._types[i].ok;
+    current._types.forEach((o, k) => {
+      btns[k].disabled = true;
+      if (o.ok) btns[k].classList.add("correct");
+      else if (k === i) btns[k].classList.add("wrong");
+    });
+    if (ok) { score++; typeRight++; } else { current._wrongType = true; }
+    const right = current._types.find((o) => o.ok).t;
+    const fb = document.createElement("div");
+    fb.className = "feedback " + (ok ? "good" : "bad");
+    fb.innerHTML = "<strong>" + (ok ? "✓ 答对了！" : "✗ 正确答案：" + escapeHtml(right)) + "</strong>";
+    const ul = document.createElement("ul");
+    ul.className = "signals";
+    current.signals.forEach((s) => { const li = document.createElement("li"); li.textContent = s; ul.appendChild(li); });
+    const p = document.createElement("div"); p.style.marginTop = "6px"; p.style.color = "var(--text)"; p.textContent = "关键信号：";
+    fb.appendChild(p); fb.appendChild(ul);
+    $("typeFeedback").innerHTML = ""; $("typeFeedback").appendChild(fb);
+
+    stage = 2;
+    const ao = $("actOpts"); ao.innerHTML = "";
+    current._acts.forEach((o, k) => ao.appendChild(makeOption(o.t, k, pickAct)));
+    $("actFeedback").innerHTML = "";
+    $("step2").classList.remove("hidden");
+    $("scoreNow").textContent = "得分 " + score;
+  }
+
+  function pickAct(i) {
+    if (stage !== 2) return;
+    const btns = $("actOpts").children;
+    const ok = current._acts[i].ok;
+    current._acts.forEach((o, k) => {
+      btns[k].disabled = true;
+      if (o.ok) btns[k].classList.add("correct");
+      else if (k === i) btns[k].classList.add("wrong");
+      const w = document.createElement("span"); w.className = "why"; w.textContent = (o.ok ? "✓ " : "✗ ") + o.why;
+      btns[k].appendChild(w);
+    });
+    if (ok) { score++; actRight++; } else { current._wrongAct = true; }
+    if (current._wrongType || current._wrongAct) wrong.push(current);
+
+    const fb = $("actFeedback"); fb.innerHTML = "";
+    const bq = document.createElement("blockquote");
+    bq.innerHTML = "🎤 <strong>面试怎么说：</strong>";
+    bq.appendChild(document.createElement("br"));
+    bq.appendChild(document.createTextNode('"' + current.english + '"'));
+    fb.appendChild(bq);
+    const ref = document.createElement("div"); ref.className = "ref"; ref.textContent = "📖 笔记出处：" + current.section;
+    fb.appendChild(ref);
+
+    stage = 3;
+    $("scoreNow").textContent = "得分 " + score;
+    const nb = $("nextBtn");
+    nb.textContent = idx + 1 < deck.length ? "下一题" : "看结果";
+    nb.classList.remove("hidden");
+    nb.focus({ preventScroll: true });
+  }
+
+  function next() {
+    if (stage !== 3) return;
+    idx++;
+    if (idx < deck.length) render(); else finish();
+  }
+
+  function finish() {
+    $("quiz").classList.add("hidden");
+    $("result").classList.remove("hidden");
+    const total = deck.length * 2;
+    $("finalScore").textContent = score + " / " + total;
+    $("finalDetail").textContent = "识别类型答对 " + typeRight + " / " + deck.length + "，应对答对 " + actRight + " / " + deck.length;
+    const pct = Math.round((score / total) * 100) + "%";
+    const prev = store.get("fraudQuizBest");
+    if (!prev || parseInt(prev) < parseInt(pct)) store.set("fraudQuizBest", pct);
+
+    const list = $("reviewList"); list.innerHTML = "";
+    if (wrong.length === 0) { list.textContent = "全对！🎉"; $("wrongBtn").classList.add("hidden"); }
+    else {
+      $("wrongBtn").classList.remove("hidden");
+      wrong.forEach((q) => {
+        const d = document.createElement("div"); d.className = "review-item";
+        const best = q.actions.find((a) => a.ok);
+        d.innerHTML = "<div>" + escapeHtml(q.scenario) + "</div>" +
+          '<div class="ref">类型：<strong>' + escapeHtml(q.types[0]) + "</strong></div>" +
+          '<div class="ref">应对：' + escapeHtml(best.t) + "</div>" +
+          '<div class="ref">📖 ' + escapeHtml(q.section) + "</div>";
+        list.appendChild(d);
+      });
+    }
+    $("bar").style.width = "100%";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if ($("quiz").classList.contains("hidden")) return;
+    const n = parseInt(e.key);
+    if (n >= 1 && n <= 4) {
+      if (stage === 1) pickType(n - 1);
+      else if (stage === 2) pickAct(n - 1);
+    } else if (e.key === "Enter" && stage === 3) {
+      e.preventDefault(); next();
+    }
+  });
+
+  chips($("levelChips"), LEVELS, () => level, (v) => (level = v));
+  chips($("countChips"), COUNTS, () => count, (v) => (count = v));
+  showBest();
+  $("startBtn").onclick = () => start();
+  $("nextBtn").onclick = next;
+  $("againBtn").onclick = () => { $("result").classList.add("hidden"); $("start").classList.remove("hidden"); showBest(); };
+  $("wrongBtn").onclick = () => start(wrong.slice());
+})();
+</script>
+</body>
+</html>
