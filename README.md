@@ -25,4 +25,4 @@
 - 字符串里的引号请用「」，不要用英文双引号。
 
 ## 涵盖的 fraud 类型
-CNP fraud、card testing / BIN attack、ATO（撞库、SIM swap）、friendly fraud、refund / INR abuse、synthetic identity、bust-out、盗用身份开户、promo abuse、APP scams（冒充、假买卖、BEC）、money mule、merchant fraud、triangulation、ACH fraud，以及一道"其实是好人"的陷阱题。
+CNP fraud、card testing / BIN attack、ATO（撞库、SIM swap）、friendly fraud、refund / INR abuse、synthetic identity、bust-out、盗用身份开户、promo abuse、APP scams（冒充、假买卖、BEC）、money mule、merchant fraud、triangulation、ACH fraud、信用卡套现、loan stacking、内部欺诈，以及 11 道"其实是好人"的陷阱题。
