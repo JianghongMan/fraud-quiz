@@ -103,13 +103,13 @@
     </div>
 
     <div class="card" id="step1">
-      <h2>第 1 步：这是哪种 fraud？</h2>
+      <h2 id="step1Title">第 1 步：这是哪种 fraud？</h2>
       <div class="options" id="typeOpts"></div>
       <div id="typeFeedback"></div>
     </div>
 
     <div class="card hidden" id="step2">
-      <h2>第 2 步：你会怎么应对？</h2>
+      <h2 id="step2Title">第 2 步：你会怎么应对？</h2>
       <div class="options" id="actOpts"></div>
       <div id="actFeedback"></div>
       <div class="row">
@@ -137,11 +137,13 @@
 </main>
 
 <script src="questions.js"></script>
+<script src="questions_calc.js"></script>
+<script src="questions_variants.js"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const LEVELS = ["全部", "入门", "中等", "进阶", "陷阱题"];
-  const COUNTS = [5, 10, "全部"];
+  const LEVELS = ["全部", "入门", "中等", "进阶", "陷阱题", "计算题", "综合题"];
+  const COUNTS = [5, 10, 20, "全部"];
   let level = "全部", count = 10;
   let deck = [], idx = 0, score = 0, typeRight = 0, actRight = 0, wrong = [];
   let stage = 0; // 1 = 等选类型, 2 = 等选应对, 3 = 可以下一题
@@ -206,6 +208,8 @@
     $("bar").style.width = (idx / deck.length) * 100 + "%";
     $("qLevel").textContent = current.level;
     $("qScenario").textContent = current.scenario;
+    $("step1Title").textContent = "第 1 步：" + (current.q1 || "这是哪种 fraud？");
+    $("step2Title").textContent = "第 2 步：" + (current.q2 || "你会怎么应对？");
 
     current._types = shuffle(current.types.map((t, i) => ({ t, ok: i === 0 })));
     current._acts = shuffle(current.actions);
@@ -236,7 +240,7 @@
     const ul = document.createElement("ul");
     ul.className = "signals";
     current.signals.forEach((s) => { const li = document.createElement("li"); li.textContent = s; ul.appendChild(li); });
-    const p = document.createElement("div"); p.style.marginTop = "6px"; p.style.color = "var(--text)"; p.textContent = "关键信号：";
+    const p = document.createElement("div"); p.style.marginTop = "6px"; p.style.color = "var(--text)"; p.textContent = current.signalsLabel || "关键信号：";
     fb.appendChild(p); fb.appendChild(ul);
     $("typeFeedback").innerHTML = ""; $("typeFeedback").appendChild(fb);
 
@@ -303,7 +307,7 @@
         const d = document.createElement("div"); d.className = "review-item";
         const best = q.actions.find((a) => a.ok);
         d.innerHTML = "<div>" + escapeHtml(q.scenario) + "</div>" +
-          '<div class="ref">类型：<strong>' + escapeHtml(q.types[0]) + "</strong></div>" +
+          '<div class="ref">' + (q.q1 ? "答案：" : "类型：") + '<strong>' + escapeHtml(q.types[0]) + "</strong></div>" +
           '<div class="ref">应对：' + escapeHtml(best.t) + "</div>" +
           '<div class="ref">📖 ' + escapeHtml(q.section) + "</div>";
         list.appendChild(d);
