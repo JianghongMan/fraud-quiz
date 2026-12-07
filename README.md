@@ -26,3 +26,24 @@
 
 ## 涵盖的 fraud 类型
 CNP fraud、card testing / BIN attack、ATO（撞库、SIM swap）、friendly fraud、refund / INR abuse、synthetic identity、bust-out、盗用身份开户、promo abuse、APP scams（冒充、假买卖、BEC）、money mule、merchant fraud、triangulation、ACH fraud、信用卡套现、loan stacking、内部欺诈，以及 11 道"其实是好人"的陷阱题。
+
+## SQL 练习（`sql/` 文件夹）
+网址：<https://jianghongman.github.io/fraud-quiz/sql/>
+
+10 道 fraud 面试常考的 SQL 题，用 BigQuery 写法作答，有点像 LeetCode：
+- 左边是题目、表结构（每个 column 的意思）、样例数据、提示。答案先锁住，提交一次后才打开。
+- 右边写 SQL。「运行」只用样例数据，并把你的输出和期望输出并排显示；「提交评估」用 3 套数据检查：样例数据、边界情况、随机数据。
+- 错了会告诉你：哪一格不对、少了哪些行、多了哪些行，并认出常见错误（比如 chargeback 没去重、ROWS 和 RANGE 用混、NULL 被当成 domestic），还会提醒哪些写法不是 BigQuery 的。
+- 答案页有思路、参考答案、常见错误和英文的面试说法。
+
+网页里没有真的 BigQuery：你写 BigQuery 语法，网页自动翻译成 DuckDB-WASM 在浏览器里运行。
+
+| 文件 | 内容 |
+|---|---|
+| `sql/data.js` | 表结构说明、样例数据、边界情况数据、随机数据生成器 |
+| `sql/problems.js` | 10 道题：题目、参考答案、思路、提示、常见错误（每个错误有一条 SQL，用来认出你犯的是哪种错） |
+| `sql/engine.js` | BigQuery → DuckDB 翻译、结果比较、诊断 |
+| `sql/app.js` | 网页界面 |
+
+打开 `sql/?selftest` 会自动检查：每道题的参考答案能运行，每个常见错误都至少被一套数据抓到。
+

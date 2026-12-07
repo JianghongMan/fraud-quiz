@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fraud SQL 练习</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2430; --muted: #5d6675; --border: #dde1e7;
+    --accent: #2f6fde; --accent-soft: #e8f0fd; --ok: #1f8a4c; --ok-soft: #e6f5ec;
+    --bad: #c63b3b; --bad-soft: #fcebeb; --warn: #a66a00; --warn-soft: #fff4dc;
+    --code-bg: #f1f3f6; --editor-bg: #fbfcfd; --hl: #fff2b3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171c; --card: #1d2129; --text: #e6e9ef; --muted: #9aa3b2; --border: #2e3440;
+      --accent: #6b9cff; --accent-soft: #1f2b44; --ok: #4cc27f; --ok-soft: #173325;
+      --bad: #ff7676; --bad-soft: #3a1d1f; --warn: #f0b84a; --warn-soft: #3a2e14;
+      --code-bg: #252a33; --editor-bg: #171a20; --hl: #4a4020;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171c; --card: #1d2129; --text: #e6e9ef; --muted: #9aa3b2; --border: #2e3440;
+    --accent: #6b9cff; --accent-soft: #1f2b44; --ok: #4cc27f; --ok-soft: #173325;
+    --bad: #ff7676; --bad-soft: #3a1d1f; --warn: #f0b84a; --warn-soft: #3a2e14;
+    --code-bg: #252a33; --editor-bg: #171a20; --hl: #4a4020;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif; }
+  header { padding: 14px 16px 6px; max-width: 1500px; margin: 0 auto; }
+  header h1 { font-size: 1.35rem; margin: 0; }
+  header .sub { color: var(--muted); margin: 2px 0 0; font-size: .9rem; }
+  header a { color: var(--accent); }
+  .nav { max-width: 1500px; margin: 0 auto; padding: 6px 16px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pchip { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: .88rem; }
+  .pchip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .pchip .st { margin-left: 3px; }
+  .status { margin-left: auto; color: var(--muted); font-size: .85rem; }
+  .status.ready { color: var(--ok); }
+  .status.err { color: var(--bad); }
+  main { max-width: 1500px; margin: 0 auto; padding: 0 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  @media (min-width: 1000px) { main { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); align-items: start; } .left { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 14px; cursor: pointer; color: var(--muted); font: inherit; white-space: nowrap; }
+  .tab.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .pane { padding: 14px 16px 18px; }
+  h2 { font-size: 1.15rem; margin: 0 0 6px; }
+  h3 { font-size: 1rem; margin: 16px 0 6px; }
+  .lvl { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 2px; }
+  .muted { color: var(--muted); }
+  code, pre, textarea { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+  pre { background: var(--code-bg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; font-size: .84rem; line-height: 1.5; margin: 6px 0; }
+  ul, ol { padding-left: 1.3em; margin: 6px 0; }
+  li { margin: 3px 0; }
+  .tbl-wrap { overflow-x: auto; margin: 6px 0; }
+  table { border-collapse: collapse; font-size: .84rem; min-width: 100%; }
+  th, td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; white-space: nowrap; }
+  th { background: var(--code-bg); font-weight: 600; }
+  td.null { color: var(--muted); font-style: italic; }
+  tr.bad td { background: var(--bad-soft); }
+  tr.miss td { background: var(--ok-soft); }
+  td.wrap { white-space: normal; min-width: 160px; }
+  details { margin: 8px 0; }
+  summary { cursor: pointer; color: var(--accent); }
+  .grain { font-size: .88rem; color: var(--muted); margin: 2px 0 4px; }
+  .used { border-left: 3px solid var(--accent); padding-left: 10px; }
+  .editor-card { display: flex; flex-direction: column; }
+  .ed-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: .88rem; color: var(--muted); flex-wrap: wrap; }
+  .ed-body { display: flex; background: var(--editor-bg); border-radius: 0 0 12px 12px; }
+  .gutter { padding: 10px 6px 10px 10px; text-align: right; color: var(--muted); font: .86rem/1.55 "SF Mono", Menlo, Consolas, monospace; user-select: none; overflow: hidden; min-width: 36px; white-space: pre; }
+  textarea { flex: 1; min-height: 340px; resize: vertical; border: none; outline: none; background: transparent; color: var(--text); padding: 10px 12px 10px 6px; font-size: .86rem; line-height: 1.55; white-space: pre; overflow: auto; tab-size: 2; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-top: 1px solid var(--border); }
+  button.b { font: inherit; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+  button.b.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.b.ok { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 600; }
+  button.b:disabled { opacity: .5; cursor: not-allowed; }
+  .kbd { font-size: .78rem; color: var(--muted); align-self: center; }
+  .result { padding: 14px 16px 18px; }
+  .verdict { font-size: 1.15rem; font-weight: 700; margin: 0 0 8px; }
+  .verdict.ok { color: var(--ok); } .verdict.bad { color: var(--bad); } .verdict.warn { color: var(--warn); }
+  .test { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+  .test .th { font-weight: 600; }
+  .box { border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .box.bad { background: var(--bad-soft); } .box.warn { background: var(--warn-soft); } .box.ok { background: var(--ok-soft); } .box.info { background: var(--accent-soft); }
+  .box h4 { margin: 0 0 4px; font-size: .95rem; }
+  .box p { margin: 4px 0; }
+  .err { white-space: pre-wrap; font-size: .82rem; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 700px) { .side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .hint { border: 1px dashed var(--border); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  blockquote { margin: 8px 0; padding: 10px 14px; background: var(--code-bg); border-left: 4px solid var(--accent); border-radius: 6px; }
+  .lock { text-align: center; padding: 30px 10px; color: var(--muted); }
+  .story { font-size: .9rem; margin: 3px 0; }
+  footer { max-width: 1500px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: .82rem; }
+  .copy { float: right; font-size: .8rem; padding: 2px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fraud SQL 练习</h1>
+  <p class="sub">用 BigQuery 写法做 10 道 fraud 面试常考的 SQL 题。提交后会用 3 套数据检查你的答案，告诉你错在哪。 · <a href="../">← 回到 Fraud 识别练习</a></p>
+</header>
+<div class="nav" id="nav"><span class="status" id="status">正在加载 SQL 引擎…</span></div>
+<main>
+  <section class="card left">
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-t="q">题目</button>
+      <button class="tab" data-t="data">表和样例数据</button>
+      <button class="tab" data-t="hint">提示</button>
+      <button class="tab" data-t="ans">答案和思路</button>
+    </div>
+    <div class="pane" id="pane"></div>
+  </section>
+  <section>
+    <div class="card editor-card">
+      <div class="ed-head"><b id="edTitle">SQL</b><span>BigQuery 写法</span><span style="margin-left:auto">草稿会自动保存</span></div>
+      <div class="ed-body">
+        <div class="gutter" id="gutter">1</div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <div class="btns">
+        <button class="b" id="runBtn" disabled>▶ 运行（样例数据）</button>
+        <button class="b primary" id="submitBtn" disabled>✔ 提交评估</button>
+        <button class="b" id="resetBtn">重置</button>
+        <span class="kbd">⌘/Ctrl + Enter 运行 · ⌘/Ctrl + Shift + Enter 提交</span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="result" id="result"><p class="muted">写好 SQL 后，先点「运行」看看样例数据上的结果，再点「提交评估」。</p></div></div>
+  </section>
+</main>
+<footer>
+  说明：网页里没有真的 BigQuery。你写 BigQuery 语法，网页会自动翻译成 DuckDB（一个在浏览器里运行的数据库）再运行。常用的 BigQuery 函数都支持（TIMESTAMP_TRUNC、TIMESTAMP_DIFF、SAFE_DIVIDE、COUNTIF、QUALIFY、UNNEST 等）。题目里的「今天」固定是 2026-12-06。
+</footer>
+<script src="data.js?v=1"></script>
+<script src="engine.js?v=1"></script>
+<script src="problems.js?v=1"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
