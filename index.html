@@ -136,15 +136,15 @@
   </section>
 </main>
 
-<script src="questions.js"></script>
-<script src="questions_calc.js"></script>
-<script src="questions_variants.js"></script>
+<script src="questions.js?v=4"></script>
+<script src="questions_calc.js?v=4"></script>
+<script src="questions_variants.js?v=4"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const LEVELS = ["全部", "入门", "中等", "进阶", "陷阱题", "计算题", "综合题"];
+  const LEVELS = ["所有难度", "入门", "中等", "进阶", "陷阱题", "计算题", "综合题"];
   const COUNTS = [5, 10, 20, "全部"];
-  let level = "全部", count = 10;
+  let level = "所有难度", count = 10;
   let deck = [], idx = 0, score = 0, typeRight = 0, actRight = 0, wrong = [];
   let stage = 0; // 1 = 等选类型, 2 = 等选应对, 3 = 可以下一题
   let current = null;
@@ -168,10 +168,22 @@
     values.forEach((v) => {
       const b = document.createElement("button");
       b.className = "chip" + (getter() === v ? " on" : "");
-      b.textContent = typeof v === "number" ? v + " 题" : v;
-      b.onclick = () => { setter(v); chips(container, values, getter, setter); };
+      b.textContent = typeof v === "number" ? v + " 题" : v === "全部" ? "全部（" + poolFor(level).length + " 题）" : v;
+      b.onclick = () => { setter(v); refreshStart(); };
       container.appendChild(b);
     });
+  }
+
+  function poolFor(lv) {
+    return QUESTIONS.filter((q) => lv === "所有难度" || q.level === lv);
+  }
+
+  function refreshStart() {
+    chips($("levelChips"), LEVELS, () => level, (v) => (level = v));
+    chips($("countChips"), COUNTS, () => count, (v) => (count = v));
+    const n = poolFor(level).length;
+    const k = count === "全部" ? n : Math.min(count, n);
+    $("startBtn").textContent = "开始（" + k + " 题）";
   }
 
   function showBest() {
@@ -180,7 +192,7 @@
   }
 
   function start(fromList) {
-    let pool = fromList || QUESTIONS.filter((q) => level === "全部" || q.level === level);
+    let pool = fromList || poolFor(level);
     pool = shuffle(pool);
     if (!fromList && count !== "全部") pool = pool.slice(0, count);
     if (pool.length === 0) return;
@@ -332,8 +344,7 @@
     }
   });
 
-  chips($("levelChips"), LEVELS, () => level, (v) => (level = v));
-  chips($("countChips"), COUNTS, () => count, (v) => (count = v));
+  refreshStart();
   showBest();
   $("startBtn").onclick = () => start();
   $("nextBtn").onclick = next;
